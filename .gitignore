@@ -1,0 +1,28 @@
+# Виртуальные окружения Python
+venv/
+.venv/
+env/
+*env/
+
+# Кэш Python и компиляции
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Кэш моделей Hugging Face и PyTorch (очень важно, чтобы не залить гигабайты весов!)
+.cache/
+.huggingface/
+
+# Локальные базы данных SQLite (от MLflow)
+*.db
+mlflow.db
+
+# Данные Docker (базы данных не должны храниться в Git)
+.docker_volumes/
+
+# Логи и операционная система
+*.log
+.DS_Store
+Thumba.db

@@ -1,0 +1,46 @@
+#Этот файл docker-compose.yml связывает всю инфраструктуру проекта воедино. 
+#Он позволяет одной командой запустить сразу два независимых контейнера: базу данных MySQL и ваше FastAPI-приложение, настроив автоматическую связь между ними.
+
+version: '3.8'
+
+services:
+  #Сервис базы данных
+  db:
+    image: mysql:8.0 #Docker скачает официальный готовый образ СУБД MySQL версии 8.0.
+    container_name: mysql_ml_db
+    restart: always # если контейнер упадет или сервер перезагрузится, Docker автоматически поднимет базу данных снова.
+    environment: #Задает начальные настройки MySQL через переменные окружения
+      MYSQL_ROOT_PASSWORD: secret #устанавливает пароль суперпользователя root
+      MYSQL_DATABASE: ml_reviews #автоматически создает чистую базу данных с этим именем при первом запуске.
+    ports: #пробрасывает стандартный порт MySQL наружу. Вы сможете подключиться к базе напрямую с компьютера (например, через DBeaver или DataGrip).
+      - "3306:3306"
+    volumes: # монтирует именованное хранилище. Без него при перезапуске контейнера все сохраненные отзывы и данные сотрутся. Теперь они надежно лежат на жестком диске вашего ПК.
+      - mysql_data:/var/lib/mysql
+
+  #Сервис веб=приложения
+  web:
+    build: .
+    container_name: fastapi_ml_app
+    ports:
+      - "8000:8000" #пробрасывает порт FastAPI наружу. Приложение станет доступно в браузере по адресу http://localhost:8000.
+    environment: #Передает переменные окружения, которые автоматически считает наш самый первый класс Settings(BaseSettings).
+      - MYSQL_USER=root
+      - MYSQL_PASSWORD=secret
+      - MYSQL_HOST=db
+      - MYSQL_PORT=3306
+      - MYSQL_DB=ml_reviews #MYSQL_HOST=db. Внутри сети Docker Compose контейнеры видят друг друга по именам сервисов. 
+#                            Вместо localhost или IP-адреса ваше приложение обращается напрямую к хосту db.
+    depends_on: #задает порядок запуска. Контейнер web не начнет запускаться, пока Docker не поднимет контейнер db.
+      - db
+# Добавляем mlflow для отслеживания версий
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.11.3
+    container_name: mlflow_tracker
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_data:/mlflow
+    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:///mlflow.db --default-artifact-root /mlflow
+volumes:
+  mysql_data:
+  mlflow_data:
